@@ -11,6 +11,8 @@ Inspired by the problem-solving "Lucky Charm" vision mechanic from *Miraculous L
 
 Built on a lightweight Python + OpenCV stack, the pipeline processes real-time video frames to isolate objects of interest for assistive robotics and interactive hardware applications.
 
+![Lucky Charm Vision Theme](image_7f010f.png)
+
 ## Key Capabilities & Architecture
 - **Real-Time Frame Capture (`lucky_charm.py`):** Streams live video frames with low-latency preprocessing for continuous environmental scanning.
 - **Object & Cue Highlighting:** Applies OpenCV color-space filtering, contour detection, and visual overlay masks to isolate and highlight target objects in the camera's field of view.
