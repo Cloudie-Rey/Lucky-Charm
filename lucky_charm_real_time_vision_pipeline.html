@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky Charm — Real-Time Vision Pipeline</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono for HUD telemetry -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- TensorFlow.js & COCO-SSD for in-browser AI Object Detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lucky: {
+              red: '#ff1a1a',
+              crimson: '#e11d48',
+              glow: 'rgba(255, 26, 26, 0.35)',
+              panel: '#0a0a0c',
+              card: '#111114',
+              border: '#2c1417',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --lucky-red: #ff1a1a;
+      --lucky-crimson: #e11d48;
+    }
+
+    body {
+      background-color: #050506;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(255, 26, 26, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(225, 29, 72, 0.08) 0%, transparent 45%),
+        radial-gradient(rgba(255, 26, 26, 0.14) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Animated HUD scanline overlay */
+    .scanline-overlay {
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 26, 26, 0) 0%,
+        rgba(255, 26, 26, 0.08) 50%,
+        rgba(225, 29, 72, 0.25) 98%,
+        rgba(255, 26, 26, 0.85) 100%
+      );
+      animation: scan 3.6s linear infinite;
+    }
+
+    @keyframes scan {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+
+    /* Subtle pulsing glow for active status indicators */
+    .pulse-ring {
+      animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; box-shadow: 0 0 10px rgba(255, 26, 26, 0.85); }
+      50% { opacity: 0.45; box-shadow: 0 0 2px rgba(255, 26, 26, 0.2); }
+    }
+
+    /* Custom sleek range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #241416;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff1a1a, #e11d48);
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(255, 26, 26, 0.75);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Subtle corner reticle styling */
+    .reticle-corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      pointer-events: none;
+      border-color: var(--lucky-red);
+      filter: drop-shadow(0 0 6px rgba(255, 26, 26, 0.8));
+    }
+
+    /* Custom scrollbar for detected targets list */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0d0d10;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #3d161b;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #ff1a1a;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-red-600/40 selection:text-white">
+
+  <!-- Top Navigation Header -->
+  <header class="w-full border-b border-lucky-border/80 bg-[#070709]/85 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Miraculous-inspired Ladybug/Reticle SVG Logo -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-lucky-red to-lucky-crimson flex items-center justify-center shadow-lg shadow-red-600/30 border border-white/20 shrink-0">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" stroke-dasharray="4 2"></circle>
+            <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
+            <circle cx="8" cy="8.5" r="1.2" fill="currentColor" stroke="none"></circle>
+            <circle cx="16" cy="8.5" r="1.2" fill="currentColor" stroke="none"></circle>
+            <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"></circle>
+            <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+            <span class="bg-gradient-to-r from-white via-red-100 to-lucky-red bg-clip-text text-transparent">
+              Lucky Charm
+            </span>
+            <span class="hidden sm:inline-block text-[10px] uppercase tracking-widest font-mono px-2 py-0.5 rounded-full bg-lucky-red/15 border border-lucky-red/40 text-red-200">
+              Vision Pipeline
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400">Real-Time Object &amp; Scene-Analysis HUD • Browser Demo</p>
+        </div>
+      </div>
+
+      <!-- Status Pills -->
+      <div class="flex items-center gap-2 sm:gap-3 font-mono text-xs">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-lucky-card border border-lucky-border">
+          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+          <span id="statusText" class="text-slate-300 font-semibold">STANDBY</span>
+        </div>
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lucky-card border border-lucky-border">
+          <span class="text-slate-400">FPS</span>
+          <span id="fpsCounter" class="text-lucky-red font-bold w-8 text-right">0.0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification Banner (used instead of alert) -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-lucky-panel/95 border border-lucky-red/60 shadow-2xl shadow-red-600/20 text-sm text-white backdrop-blur-md flex items-center gap-2.5 max-w-[90vw]">
+    <span class="w-2 h-2 rounded-full bg-lucky-red shrink-0"></span>
+    <span id="toastMessage">Notification</span>
+  </div>
+
+  <!-- Main Workspace Grid -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left / Center: Live Vision Viewport -->
+      <section class="lg:col-span-8 flex flex-col gap-4">
+        <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-[#070709] border border-lucky-border shadow-2xl shadow-red-950/30">
+          <!-- Hidden source video element -->
+          <video id="webcam" playsinline muted autoplay class="hidden"></video>
+
+          <!-- Main rendered canvas (displays video + HUD overlays) -->
+          <canvas id="visionCanvas" class="w-full h-full block object-cover"></canvas>
+
+          <!-- Subtle decorative scanline (only visible when camera is running) -->
+          <div id="scanlineEl" class="hidden pointer-events-none absolute inset-0 overflow-hidden">
+            <div class="scanline-overlay w-full h-1/3"></div>
+          </div>
+
+          <!-- Reticle Corners -->
+          <div class="reticle-corner top-3 left-3 border-t-2 border-l-2 rounded-tl-lg"></div>
+          <div class="reticle-corner top-3 right-3 border-t-2 border-r-2 rounded-tr-lg"></div>
+          <div class="reticle-corner bottom-3 left-3 border-b-2 border-l-2 rounded-bl-lg"></div>
+          <div class="reticle-corner bottom-3 right-3 border-b-2 border-r-2 rounded-br-lg"></div>
+
+          <!-- Top-Left Viewport Telemetry Badge -->
+          <div class="pointer-events-none absolute top-4 left-5 flex items-center gap-2">
+            <span id="hudModeBadge" class="px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-sm border border-lucky-red/40 font-mono text-[11px] uppercase tracking-wider text-red-200">
+              AI Object Detection
+            </span>
+          </div>
+
+          <!-- Initial / Fallback Placeholder Overlay -->
+          <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#12080a]/95 to-[#060608]/95 z-10">
+            <div class="w-16 h-16 rounded-2xl bg-lucky-red/10 border border-lucky-red/40 flex items-center justify-center mb-4 shadow-lg shadow-red-600/20">
+              <svg class="w-8 h-8 text-lucky-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h2 id="placeholderTitle" class="text-xl font-bold text-white mb-2">Ready to Scan Your Environment</h2>
+            <p id="placeholderDesc" class="text-sm text-slate-300 max-w-md mb-6 leading-relaxed">
+              Click <span class="text-lucky-red font-semibold">Start Camera</span> to grant webcam access and activate the real-time Lucky Charm vision HUD. Everything runs locally in your browser.
+            </p>
+            <button id="heroStartBtn" type="button" class="px-6 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-lucky-red to-lucky-crimson hover:brightness-110 active:scale-95 transition shadow-lg shadow-red-600/35 flex items-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Start Camera
+            </button>
+            <p id="modelStatusHint" class="mt-4 font-mono text-xs text-slate-400">
+              AI model (COCO-SSD) will load automatically when you start.
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Action Bar beneath video -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-lucky-card/90 border border-lucky-border rounded-2xl p-3 sm:p-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="toggleCameraBtn" type="button" class="px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-lucky-red to-lucky-crimson hover:brightness-110 active:scale-95 transition shadow-md shadow-red-600/25 flex items-center gap-2 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>Start Camera</span>
+            </button>
+
+            <button id="snapshotBtn" type="button" disabled class="px-4 py-2.5 rounded-xl font-semibold text-sm text-slate-200 bg-lucky-panel border border-lucky-border hover:border-lucky-red/60 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2 cursor-pointer">
+              <svg class="w-4 h-4 text-lucky-red" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              Capture Snapshot
+            </button>
+          </div>
+
+          <label class="flex items-center gap-2.5 cursor-pointer select-none px-3 py-2 rounded-xl bg-lucky-panel border border-lucky-border hover:border-lucky-red/50 transition">
+            <input id="luckyOverlayToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-10 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:bg-gradient-to-r peer-checked:from-lucky-red peer-checked:to-lucky-crimson relative transition">
+              <span class="block w-4 h-4 bg-white rounded-full absolute top-0.5 left-0.5 transition peer-checked:translate-x-5"></span>
+            </div>
+            <span class="text-xs sm:text-sm font-medium text-red-100">Lucky Charm Spotlight</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Right: Control Panel & Live Target List -->
+      <aside class="lg:col-span-4 flex flex-col gap-5">
+
+        <!-- Scanning Mode & Tuning Card -->
+        <div class="bg-lucky-card/90 border border-lucky-border rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-lucky-red"></span>
+              Pipeline Controls
+            </h2>
+            <span id="resolutionLabel" class="font-mono text-[11px] text-slate-400">-- × --</span>
+          </div>
+
+          <!-- Mode Toggle -->
+          <div class="mb-5">
+            <label class="block text-xs font-medium text-slate-400 mb-2">Scanning Mode</label>
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-lucky-panel border border-lucky-border">
+              <button id="modeAiBtn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold transition bg-gradient-to-r from-lucky-red to-lucky-crimson text-white shadow cursor-pointer">
+                AI Detection
+              </button>
+              <button id="modeColorBtn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white cursor-pointer">
+                Color / Contour
+              </button>
+            </div>
+          </div>
+
+          <!-- AI Mode Controls -->
+          <div id="aiControls" class="space-y-4">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-2">
+                <label for="confidenceSlider" class="font-medium text-slate-300">Confidence Threshold</label>
+                <span id="confidenceValue" class="font-mono font-bold text-lucky-red">50%</span>
+              </div>
+              <input id="confidenceSlider" type="range" min="15" max="95" value="50" class="w-full" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                <span>15% (Sensitive)</span>
+                <span>95% (Strict)</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed bg-lucky-panel/70 border border-lucky-border rounded-xl p-3">
+              Uses <strong class="text-red-200">TensorFlow.js COCO-SSD</strong> to recognize 80+ everyday objects directly in your browser—no Python setup needed.
+            </p>
+          </div>
+
+          <!-- Color / Contour Mode Controls -->
+          <div id="colorControls" class="hidden space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <label for="targetColorPicker" class="block text-xs font-medium text-slate-300 mb-1">Target Cue Color</label>
+                <span id="targetColorHex" class="font-mono text-xs text-red-200 uppercase">#ff1a1a</span>
+              </div>
+              <input id="targetColorPicker" type="color" value="#ff1a1a" class="w-12 h-10 rounded-lg border border-lucky-border bg-transparent cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-2">
+                <label for="toleranceSlider" class="font-medium text-slate-300">Color Tolerance</label>
+                <span id="toleranceValue" class="font-mono font-bold text-lucky-red">65</span>
+              </div>
+              <input id="toleranceSlider" type="range" min="15" max="150" value="65" class="w-full" />
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-preset="#ff1a1a" class="color-preset px-2.5 py-1 rounded-lg text-[11px] font-mono bg-lucky-panel border border-lucky-border hover:border-red-500 text-red-200 cursor-pointer">Lucky Red</button>
+              <button type="button" data-preset="#e11d48" class="color-preset px-2.5 py-1 rounded-lg text-[11px] font-mono bg-lucky-panel border border-lucky-border hover:border-rose-400 text-rose-200 cursor-pointer">Crimson</button>
+              <button type="button" data-preset="#00f0ff" class="color-preset px-2.5 py-1 rounded-lg text-[11px] font-mono bg-lucky-panel border border-lucky-border hover:border-cyan-400 text-cyan-200 cursor-pointer">Cyan</button>
+              <button type="button" data-preset="#ffe600" class="color-preset px-2.5 py-1 rounded-lg text-[11px] font-mono bg-lucky-panel border border-lucky-border hover:border-yellow-400 text-yellow-200 cursor-pointer">Yellow</button>
+            </div>
+
+            <p class="text-xs text-slate-400 leading-relaxed bg-lucky-panel/70 border border-lucky-border rounded-xl p-3">
+              Performs fast <strong class="text-red-200">pixel-space filtering &amp; blob clustering</strong>—ideal for prototyping Raspberry Pi color-cue tracking.
+            </p>
+          </div>
+        </div>
+
+        <!-- Detected Targets Feed -->
+        <div class="bg-lucky-card/90 border border-lucky-border rounded-2xl p-5 shadow-xl flex flex-col max-h-[340px]">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-lucky-crimson"></span>
+              Detected Targets
+            </h2>
+            <span id="targetCountBadge" class="px-2 py-0.5 rounded-full bg-lucky-panel border border-lucky-border font-mono text-xs text-red-200">
+              0
+            </span>
+          </div>
+
+          <ul id="targetsList" class="custom-scroll space-y-2 overflow-y-auto pr-1 text-sm flex-1">
+            <li class="text-xs text-slate-500 italic py-6 text-center">
+              Start the camera to begin listing real-time targets.
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Copyright Footer -->
+  <footer class="w-full border-t border-lucky-border/80 bg-[#070709]/80 py-4 px-4 text-center text-xs text-slate-400">
+    <p>
+      <span class="text-red-300 font-semibold">© 2026 Lucky-Charm Vision Pipeline</span> • Built by <span class="text-white font-medium">@YourHandle</span> • All Rights Reserved
+    </p>
+  </footer>
+
+  <!-- Main Application Script -->
+  <script>
+    // DOM References
+    const video = document.getElementById('webcam');
+    const canvas = document.getElementById('visionCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+    const placeholderTitle = document.getElementById('placeholderTitle');
+    const placeholderDesc = document.getElementById('placeholderDesc');
+    const modelStatusHint = document.getElementById('modelStatusHint');
+    const scanlineEl = document.getElementById('scanlineEl');
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const fpsCounter = document.getElementById('fpsCounter');
+    const resolutionLabel = document.getElementById('resolutionLabel');
+    const hudModeBadge = document.getElementById('hudModeBadge');
+
+    const heroStartBtn = document.getElementById('heroStartBtn');
+    const toggleCameraBtn = document.getElementById('toggleCameraBtn');
+    const snapshotBtn = document.getElementById('snapshotBtn');
+    const luckyOverlayToggle = document.getElementById('luckyOverlayToggle');
+
+    const modeAiBtn = document.getElementById('modeAiBtn');
+    const modeColorBtn = document.getElementById('modeColorBtn');
+    const aiControls = document.getElementById('aiControls');
+    const colorControls = document.getElementById('colorControls');
+
+    const confidenceSlider = document.getElementById('confidenceSlider');
+    const confidenceValue = document.getElementById('confidenceValue');
+
+    const targetColorPicker = document.getElementById('targetColorPicker');
+    const targetColorHex = document.getElementById('targetColorHex');
+    const toleranceSlider = document.getElementById('toleranceSlider');
+    const toleranceValue = document.getElementById('toleranceValue');
+
+    const targetsList = document.getElementById('targetsList');
+    const targetCountBadge = document.getElementById('targetCountBadge');
+
+    const toastBanner = document.getElementById('toastBanner');
+    const toastMessage = document.getElementById('toastMessage');
+
+    // Offscreen canvas for fast color filtering
+    const sampleCanvas = document.createElement('canvas');
+    const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+    // Polka-dot pattern canvas for Lucky Charm spotlight effect (Red & Black)
+    const dotPatternCanvas = document.createElement('canvas');
+    dotPatternCanvas.width = 24;
+    dotPatternCanvas.height = 24;
+    const dotCtx = dotPatternCanvas.getContext('2d');
+    dotCtx.fillStyle = 'rgba(10, 4, 6, 0.68)';
+    dotCtx.fillRect(0, 0, 24, 24);
+    dotCtx.fillStyle = 'rgba(255, 26, 26, 0.28)';
+    dotCtx.beginPath();
+    dotCtx.arc(12, 12, 3.2, 0, Math.PI * 2);
+    dotCtx.fill();
+
+    // Application State
+    let stream = null;
+    let isRunning = false;
+    let rafId = null;
+    let currentMode = 'ai'; // 'ai' | 'color'
+    let model = null;
+    let isModelLoading = false;
+    let isDetecting = false;
+    let lastPredictions = [];
+    let lastFrameTime = performance.now();
+    let fpsSmooth = 0;
+    let toastTimer = null;
+
+    // Helper: Show sleek toast notification instead of alert()
+    function showToast(msg, duration = 3000) {
+      toastMessage.textContent = msg;
+      toastBanner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBanner.classList.add('hidden');
+      }, duration);
+    }
+
+    // Helper: Convert HEX color to RGB object
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      return {
+        r: parseInt(clean.substring(0, 2), 16),
+        g: parseInt(clean.substring(2, 4), 16),
+        b: parseInt(clean.substring(4, 6), 16),
+      };
+    }
+
+    // Helper: Update status indicator pill
+    function setStatus(label, state) {
+      statusText.textContent = label;
+      statusDot.className = 'w-2.5 h-2.5 rounded-full ';
+      if (state === 'live') {
+        statusDot.className += 'bg-lucky-red pulse-ring';
+      } else if (state === 'loading') {
+        statusDot.className += 'bg-amber-400 animate-pulse';
+      } else if (state === 'error') {
+        statusDot.className += 'bg-red-500';
+      } else {
+        statusDot.className += 'bg-slate-500';
+      }
+    }
+
+    // Load COCO-SSD AI Model lazily
+    async function ensureModelLoaded() {
+      if (model || isModelLoading) return;
+      isModelLoading = true;
+      setStatus('LOADING AI', 'loading');
+      modelStatusHint.textContent = 'Downloading COCO-SSD vision model…';
+      try {
+        model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        modelStatusHint.textContent = 'AI model ready.';
+        if (isRunning) setStatus('SCANNING', 'live');
+        showToast('AI Object Detection model loaded!');
+      } catch (err) {
+        console.error('Failed to load COCO-SSD model:', err);
+        modelStatusHint.textContent = 'Could not load AI model. Try Color / Contour mode.';
+        showToast('AI model failed to load—switched to Color Scan fallback.');
+        setMode('color');
+      } finally {
+        isModelLoading = false;
+      }
+    }
+
+    // Switch between AI Detection & Color/Contour mode
+    function setMode(mode) {
+      currentMode = mode;
+      if (mode === 'ai') {
+        modeAiBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition bg-gradient-to-r from-lucky-red to-lucky-crimson text-white shadow cursor-pointer';
+        modeColorBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white cursor-pointer';
+        aiControls.classList.remove('hidden');
+        colorControls.classList.add('hidden');
+        hudModeBadge.textContent = 'AI Object Detection';
+        if (isRunning && !model) ensureModelLoaded();
+      } else {
+        modeColorBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition bg-gradient-to-r from-lucky-red to-lucky-crimson text-white shadow cursor-pointer';
+        modeAiBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white cursor-pointer';
+        colorControls.classList.remove('hidden');
+        aiControls.classList.add('hidden');
+        hudModeBadge.textContent = 'Color / Contour Scan';
+      }
+    }
+
+    // Start Webcam Stream
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        placeholderTitle.textContent = 'Camera API Unavailable';
+        placeholderDesc.textContent = 'Your browser does not support webcam access here. Open this page via HTTPS (like GitHub Pages) on a modern browser.';
+        setStatus('NO CAMERA', 'error');
+        showToast('Webcam API unavailable in this browser.');
+        return;
+      }
+
+      try {
+        setStatus('REQUESTING', 'loading');
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        resolutionLabel.textContent = `${canvas.width} × ${canvas.height}`;
+
+        isRunning = true;
+        cameraPlaceholder.classList.add('hidden');
+        scanlineEl.classList.remove('hidden');
+        snapshotBtn.disabled = false;
+        toggleCameraBtn.querySelector('span').textContent = 'Stop Camera';
+        setStatus('SCANNING', 'live');
+
+        if (currentMode === 'ai' && !model) {
+          ensureModelLoaded();
+        }
+
+        lastFrameTime = performance.now();
+        loop();
+      } catch (err) {
+        console.error('Camera access error:', err);
+        setStatus('ACCESS DENIED', 'error');
+        placeholderTitle.textContent = 'Camera Access Needed';
+        placeholderDesc.textContent = 'We could not access your webcam. Check your browser permissions, ensure no other app is using it, and try again.';
+        showToast('Camera permission denied or no camera found.');
+      }
+    }
+
+    // Stop Webcam Stream
+    function stopCamera() {
+      isRunning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      cameraPlaceholder.classList.remove('hidden');
+      scanlineEl.classList.add('hidden');
+      snapshotBtn.disabled = true;
+      toggleCameraBtn.querySelector('span').textContent = 'Start Camera';
+      fpsCounter.textContent = '0.0';
+      setStatus('STANDBY', 'idle');
+      updateTargetsUI([]);
+    }
+
+    // Update the right-hand Detected Targets list
+    function updateTargetsUI(items) {
+      targetCountBadge.textContent = items.length;
+      if (items.length === 0) {
+        targetsList.innerHTML = `<li class="text-xs text-slate-500 italic py-6 text-center">${
+          isRunning ? 'Scanning scene — no targets above threshold.' : 'Start the camera to begin listing real-time targets.'
+        }</li>`;
+        return;
+      }
+
+      targetsList.innerHTML = items
+        .slice(0, 12)
+        .map(
+          (item) => `
+          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-lucky-panel border border-lucky-border/80">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${item.color || '#ff1a1a'}; box-shadow: 0 0 8px ${item.color || '#ff1a1a'};"></span>
+              <span class="font-medium text-slate-100 truncate capitalize">${item.label}</span>
+            </div>
+            <span class="font-mono text-xs font-bold text-lucky-red shrink-0">${item.score}</span>
+          </li>`
+        )
+        .join('');
+    }
+
+    // Draw Miraculous-inspired glowing bounding box
+    function drawTargetBox(x, y, w, h, label, scoreText, accent = '#ff1a1a') {
+      ctx.save();
+
+      // Subtle fill glow inside detected region
+      ctx.fillStyle = accent === '#ff1a1a' ? 'rgba(255, 26, 26, 0.1)' : 'rgba(225, 29, 72, 0.1)';
+      ctx.fillRect(x, y, w, h);
+
+      // Outer box
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 12;
+      ctx.strokeRect(x, y, w, h);
+
+      // Thick corner brackets
+      const cLen = Math.min(20, w * 0.25, h * 0.25);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      // Top-left
+      ctx.moveTo(x, y + cLen); ctx.lineTo(x, y); ctx.lineTo(x + cLen, y);
+      // Top-right
+      ctx.moveTo(x + w - cLen, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + cLen);
+      // Bottom-left
+      ctx.moveTo(x, y + h - cLen); ctx.lineTo(x, y + h); ctx.lineTo(x + cLen, y + h);
+      // Bottom-right
+      ctx.moveTo(x + w - cLen, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - cLen);
+      ctx.stroke();
+
+      // Label tag pill
+      ctx.shadowBlur = 0;
+      const text = `${label.toUpperCase()} ${scoreText}`;
+      ctx.font = 'bold 13px "JetBrains Mono", monospace';
+      const textW = ctx.measureText(text).width;
+      const pillH = 24;
+      const pillY = y > pillH + 6 ? y - pillH - 4 : y + 4;
+
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(x, pillY, textW + 16, pillH, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#07040a';
+      ctx.fillText(text, x + 8, pillY + 16);
+
+      ctx.restore();
+    }
+
+    // Apply Lucky Charm Polka-Dot Spotlight (dims background, leaves target boxes bright)
+    function applySpotlightOverlay(boxes) {
+      if (!luckyOverlayToggle.checked) return;
+      ctx.save();
+      const pattern = ctx.createPattern(dotPatternCanvas, 'repeat');
+      ctx.fillStyle = pattern || 'rgba(12, 4, 18, 0.55)';
+      ctx.beginPath();
+      ctx.rect(0, 0, canvas.width, canvas.height);
+      // Cut out each detected target box so it stays bright
+      for (const b of boxes) {
+        ctx.rect(b.x, b.y, b.w, b.h);
+      }
+      ctx.fill('evenodd');
+      ctx.restore();
+    }
+
+    // Fast HTML5 Canvas color/blob target detection
+    function detectColorTargets() {
+      const scaleW = 160;
+      const scaleH = Math.max(90, Math.round((canvas.height / canvas.width) * scaleW));
+      sampleCanvas.width = scaleW;
+      sampleCanvas.height = scaleH;
+      sampleCtx.drawImage(video, 0, 0, scaleW, scaleH);
+
+      const { data } = sampleCtx.getImageData(0, 0, scaleW, scaleH);
+      const target = hexToRgb(targetColorPicker.value);
+      const tol = Number(toleranceSlider.value);
+      const tolSq = tol * tol * 3;
+
+      // Grid-based clustering for smooth, real-time bounding boxes
+      const gridSize = 10;
+      const cols = Math.ceil(scaleW / gridSize);
+      const rows = Math.ceil(scaleH / gridSize);
+      const activeCells = [];
+
+      for (let gy = 0; gy < rows; gy++) {
+        for (let gx = 0; gx < cols; gx++) {
+          let hits = 0;
+          let sumX = 0;
+          let sumY = 0;
+          for (let py = gy * gridSize; py < Math.min(scaleH, (gy + 1) * gridSize); py++) {
+            for (let px = gx * gridSize; px < Math.min(scaleW, (gx + 1) * gridSize); px++) {
+              const i = (py * scaleW + px) * 4;
+              const dr = data[i] - target.r;
+              const dg = data[i + 1] - target.g;
+              const db = data[i + 2] - target.b;
+              if (dr * dr + dg * dg + db * db <= tolSq) {
+                hits++;
+                sumX += px;
+                sumY += py;
+              }
+            }
+          }
+          if (hits >= 10) {
+            activeCells.push({ gx, gy, hits });
+          }
+        }
+      }
+
+      // Group adjacent active cells via simple BFS
+      const visited = new Set();
+      const clusters = [];
+      for (const cell of activeCells) {
+        const key = `${cell.gx},${cell.gy}`;
+        if (visited.has(key)) continue;
+        const queue = [cell];
+        visited.add(key);
+        let minX = cell.gx, maxX = cell.gx, minY = cell.gy, maxY = cell.gy;
+        let totalHits = 0;
+
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          totalHits += cur.hits;
+          minX = Math.min(minX, cur.gx);
+          maxX = Math.max(maxX, cur.gx);
+          minY = Math.min(minY, cur.gy);
+          maxY = Math.max(maxY, cur.gy);
+
+          for (const other of activeCells) {
+            const oKey = `${other.gx},${other.gy}`;
+            if (!visited.has(oKey) && Math.abs(other.gx - cur.gx) <= 1 && Math.abs(other.gy - cur.gy) <= 1) {
+              visited.add(oKey);
+              queue.push(other);
+            }
+          }
+        }
+
+        if (totalHits >= 20) {
+          const rx = (minX * gridSize * canvas.width) / scaleW;
+          const ry = (minY * gridSize * canvas.height) / scaleH;
+          const rw = ((maxX - minX + 1) * gridSize * canvas.width) / scaleW;
+          const rh = ((maxY - minY + 1) * gridSize * canvas.height) / scaleH;
+          clusters.push({
+            x: rx,
+            y: ry,
+            w: rw,
+            h: rh,
+            hits: totalHits,
+          });
+        }
+      }
+
+      return clusters.sort((a, b) => b.hits - a.hits).slice(0, 6);
+    }
+
+    // Main Real-Time Rendering Loop
+    function loop() {
+      if (!isRunning) return;
+
+      const now = performance.now();
+      const dt = now - lastFrameTime;
+      lastFrameTime = now;
+      if (dt > 0) {
+        const instFps = 1000 / dt;
+        fpsSmooth = fpsSmooth ? fpsSmooth * 0.85 + instFps * 0.15 : instFps;
+        fpsCounter.textContent = fpsSmooth.toFixed(1);
+      }
+
+      // Draw live webcam frame
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      if (currentMode === 'ai') {
+        const threshold = Number(confidenceSlider.value) / 100;
+
+        // Kick off async inference if idle
+        if (model && !isDetecting) {
+          isDetecting = true;
+          model
+            .detect(video)
+            .then((preds) => {
+              lastPredictions = preds;
+            })
+            .catch((e) => console.warn('Detection error:', e))
+            .finally(() => {
+              isDetecting = false;
+            });
+        }
+
+        const filtered = lastPredictions.filter((p) => p.score >= threshold);
+        const boxes = filtered.map((p) => ({
+          x: p.bbox[0],
+          y: p.bbox[1],
+          w: p.bbox[2],
+          h: p.bbox[3],
+        }));
+
+        applySpotlightOverlay(boxes);
+
+        const uiItems = filtered.map((p) => {
+          const [x, y, w, h] = p.bbox;
+          const pct = `${Math.round(p.score * 100)}%`;
+          drawTargetBox(x, y, w, h, p.class, pct, '#ff1a1a');
+          return { label: p.class, score: pct, color: '#ff1a1a' };
+        });
+
+        updateTargetsUI(uiItems);
+      } else {
+        const clusters = detectColorTargets();
+        applySpotlightOverlay(clusters);
+        const hex = targetColorPicker.value.toUpperCase();
+
+        const uiItems = clusters.map((c, idx) => {
+          const tag = `CUE #${idx + 1}`;
+          const sizeTag = `${Math.min(99, Math.round(c.hits / 2))}%`;
+          drawTargetBox(c.x, c.y, c.w, c.h, tag, sizeTag, targetColorPicker.value);
+          return { label: `${tag} (${hex})`, score: sizeTag, color: targetColorPicker.value };
+        });
+
+        updateTargetsUI(uiItems);
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    // Event Listeners
+    heroStartBtn.addEventListener('click', startCamera);
+    toggleCameraBtn.addEventListener('click', () => {
+      if (isRunning) stopCamera();
+      else startCamera();
+    });
+
+    modeAiBtn.addEventListener('click', () => setMode('ai'));
+    modeColorBtn.addEventListener('click', () => setMode('color'));
+
+    confidenceSlider.addEventListener('input', (e) => {
+      confidenceValue.textContent = `${e.target.value}%`;
+    });
+
+    targetColorPicker.addEventListener('input', (e) => {
+      targetColorHex.textContent = e.target.value.toUpperCase();
+    });
+
+    toleranceSlider.addEventListener('input', (e) => {
+      toleranceValue.textContent = e.target.value;
+    });
+
+    document.querySelectorAll('.color-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const color = btn.dataset.preset;
+        targetColorPicker.value = color;
+        targetColorHex.textContent = color.toUpperCase();
+      });
+    });
+
+    snapshotBtn.addEventListener('click', () => {
+      if (!isRunning) return;
+      const link = document.createElement('a');
+      link.download = `lucky-charm-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Snapshot saved!');
+    });
+
+    // Clean up camera if user leaves page
+    window.addEventListener('beforeunload', stopCamera);
+  </script>
+</body>
+</html>
