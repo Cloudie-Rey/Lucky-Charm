@@ -192,6 +192,38 @@
 
       <!-- Left / Center: Live Vision Viewport -->
       <section class="lg:col-span-8 flex flex-col gap-4">
+        <!-- Issue / Scenario Solver Bar -->
+        <div class="bg-lucky-card/95 border border-lucky-red/40 rounded-2xl p-3 sm:p-4 shadow-xl shadow-red-950/30">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <input
+                id="issueInput"
+                type="text"
+                placeholder="Type an issue or scenario (e.g., 'I spilled water', 'I am locked out', 'It is dark')..."
+                class="w-full px-4 py-2.5 rounded-xl bg-lucky-panel border border-lucky-border focus:border-lucky-red focus:outline-none text-sm text-white placeholder-slate-500 transition"
+              />
+            </div>
+            <button
+              id="generatePlanBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-lucky-red to-lucky-crimson hover:brightness-110 active:scale-95 transition shadow-lg shadow-red-600/30 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+            >
+              <svg id="planBtnIcon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span id="planBtnText">Scan &amp; Generate Lucky Charm Plan</span>
+            </button>
+          </div>
+          <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="text-slate-500 font-mono mr-1">Try:</span>
+            <button type="button" data-issue="I spilled water" class="issue-chip px-2.5 py-1 rounded-full bg-lucky-panel border border-lucky-border hover:border-lucky-red/60 text-slate-300 hover:text-white transition cursor-pointer">I spilled water</button>
+            <button type="button" data-issue="I am locked out" class="issue-chip px-2.5 py-1 rounded-full bg-lucky-panel border border-lucky-border hover:border-lucky-red/60 text-slate-300 hover:text-white transition cursor-pointer">I am locked out</button>
+            <button type="button" data-issue="It is dark" class="issue-chip px-2.5 py-1 rounded-full bg-lucky-panel border border-lucky-border hover:border-lucky-red/60 text-slate-300 hover:text-white transition cursor-pointer">It is dark</button>
+            <button type="button" data-issue="I am bored" class="issue-chip px-2.5 py-1 rounded-full bg-lucky-panel border border-lucky-border hover:border-lucky-red/60 text-slate-300 hover:text-white transition cursor-pointer">I am bored</button>
+            <button type="button" data-issue="I need to cut tape" class="issue-chip px-2.5 py-1 rounded-full bg-lucky-panel border border-lucky-border hover:border-lucky-red/60 text-slate-300 hover:text-white transition cursor-pointer">Cut tape</button>
+          </div>
+        </div>
+
         <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-[#070709] border border-lucky-border shadow-2xl shadow-red-950/30">
           <!-- Hidden source video element -->
           <video id="webcam" playsinline muted autoplay class="hidden"></video>
@@ -244,103 +276,41 @@
         <!-- Quick Action Bar beneath video -->
         <div class="flex flex-wrap items-center justify-between gap-3 bg-lucky-card/90 border border-lucky-border rounded-2xl p-3 sm:p-4">
           <div class="flex flex-wrap items-center gap-2.5">
-            <button id="toggleCameraBtn" type="button" class="px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-lucky-red to-lucky-crimson hover:brightness-110 active:scale-95 transition shadow-md shadow-red-600/25 flex items-center gap-2 cursor-pointer">
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              <span>Start Camera</span>
-            </button>
+            <label class="flex items-center gap-2.5 cursor-pointer select-none px-3 py-2 rounded-xl bg-lucky-panel border border-lucky-border hover:border-lucky-red/50 transition">
+              <input id="luckyOverlayToggle" type="checkbox" checked class="sr-only peer" />
+              <div class="w-10 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:bg-gradient-to-r peer-checked:from-lucky-red peer-checked:to-lucky-crimson relative transition">
+                <span class="block w-4 h-4 bg-white rounded-full absolute top-0.5 left-0.5 transition peer-checked:translate-x-5"></span>
+              </div>
+              <span class="text-xs sm:text-sm font-medium text-red-100">Polka-Dot Vision</span>
+            </label>
 
-            <button id="snapshotBtn" type="button" disabled class="px-4 py-2.5 rounded-xl font-semibold text-sm text-slate-200 bg-lucky-panel border border-lucky-border hover:border-lucky-red/60 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2 cursor-pointer">
-              <svg class="w-4 h-4 text-lucky-red" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                <circle cx="12" cy="13" r="3" />
-              </svg>
-              Capture Snapshot
-            </button>
+            <label class="flex items-center gap-2.5 cursor-pointer select-none px-3 py-2 rounded-xl bg-lucky-panel border border-lucky-border hover:border-lucky-red/50 transition">
+              <input id="audioChimeToggle" type="checkbox" class="sr-only peer" />
+              <div class="w-9 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:bg-gradient-to-r peer-checked:from-lucky-red peer-checked:to-lucky-crimson relative transition">
+                <span class="block w-4 h-4 bg-white rounded-full absolute top-0.5 left-0.5 transition peer-checked:translate-x-4"></span>
+              </div>
+              <span class="text-xs font-medium text-slate-300">Chime</span>
+            </label>
           </div>
-
-          <label class="flex items-center gap-2.5 cursor-pointer select-none px-3 py-2 rounded-xl bg-lucky-panel border border-lucky-border hover:border-lucky-red/50 transition">
-            <input id="luckyOverlayToggle" type="checkbox" class="sr-only peer" />
-            <div class="w-10 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:bg-gradient-to-r peer-checked:from-lucky-red peer-checked:to-lucky-crimson relative transition">
-              <span class="block w-4 h-4 bg-white rounded-full absolute top-0.5 left-0.5 transition peer-checked:translate-x-5"></span>
-            </div>
-            <span class="text-xs sm:text-sm font-medium text-red-100">Lucky Charm Spotlight</span>
-          </label>
         </div>
       </section>
 
-      <!-- Right: Control Panel & Live Target List -->
+      <!-- Right: Control Panel, Priority Targets & AI Action Plan -->
       <aside class="lg:col-span-4 flex flex-col gap-5">
-
-        <!-- Scanning Mode & Tuning Card -->
-        <div class="bg-lucky-card/90 border border-lucky-border rounded-2xl p-5 shadow-xl">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-lucky-red"></span>
-              Pipeline Controls
+        <!-- Lucky Charm Priority Action Plan Card -->
+        <div class="bg-lucky-card/95 border border-lucky-red/40 rounded-2xl p-5 shadow-xl shadow-red-950/20">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-red-100 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-lucky-red pulse-ring"></span>
+              Lucky Charm Plan
             </h2>
-            <span id="resolutionLabel" class="font-mono text-[11px] text-slate-400">-- × --</span>
+            <span id="planSourceBadge" class="px-2 py-0.5 rounded-full bg-lucky-panel border border-lucky-border font-mono text-[10px] text-slate-400">
+              READY
+            </span>
           </div>
-
-          <!-- Mode Toggle -->
-          <div class="mb-5">
-            <label class="block text-xs font-medium text-slate-400 mb-2">Scanning Mode</label>
-            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-lucky-panel border border-lucky-border">
-              <button id="modeAiBtn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold transition bg-gradient-to-r from-lucky-red to-lucky-crimson text-white shadow cursor-pointer">
-                AI Detection
-              </button>
-              <button id="modeColorBtn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white cursor-pointer">
-                Color / Contour
-              </button>
-            </div>
-          </div>
-
-          <!-- AI Mode Controls -->
-          <div id="aiControls" class="space-y-4">
-            <div>
-              <div class="flex items-center justify-between text-xs mb-2">
-                <label for="confidenceSlider" class="font-medium text-slate-300">Confidence Threshold</label>
-                <span id="confidenceValue" class="font-mono font-bold text-lucky-red">50%</span>
-              </div>
-              <input id="confidenceSlider" type="range" min="15" max="95" value="50" class="w-full" />
-              <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                <span>15% (Sensitive)</span>
-                <span>95% (Strict)</span>
-              </div>
-            </div>
-            <p class="text-xs text-slate-400 leading-relaxed bg-lucky-panel/70 border border-lucky-border rounded-xl p-3">
-              Uses <strong class="text-red-200">TensorFlow.js COCO-SSD</strong> to recognize 80+ everyday objects directly in your browser—no Python setup needed.
-            </p>
-          </div>
-
-          <!-- Color / Contour Mode Controls -->
-          <div id="colorControls" class="hidden space-y-4">
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <label for="targetColorPicker" class="block text-xs font-medium text-slate-300 mb-1">Target Cue Color</label>
-                <span id="targetColorHex" class="font-mono text-xs text-red-200 uppercase">#ff1a1a</span>
-              </div>
-              <input id="targetColorPicker" type="color" value="#ff1a1a" class="w-12 h-10 rounded-lg border border-lucky-border bg-transparent cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between text-xs mb-2">
-                <label for="toleranceSlider" class="font-medium text-slate-300">Color Tolerance</label>
-                <span id="toleranceValue" class="font-mono font-bold text-lucky-red">65</span>
-              </div>
-              <input id="toleranceSlider" type="range" min="15" max="150" value="65" class="w-full" />
-            </div>
-
-            <div class="flex flex-wrap gap-2">
-              <button type="button" data-preset="#ff1a1a" class="color-preset px-2.5 py-1 rounded-lg text-[11px] font-mono bg-lucky-panel border border-lucky-border hover:border-red-500 text-red-200 cursor-pointer">Lucky Red</button>
-              <button type="button" data-preset="#e11d48" class="color-preset px-2.5 py-1 rounded-lg text-[11px] font-mono bg-lucky-panel border border-lucky-border hover:border-rose-400 text-rose-200 cursor-pointer">Crimson</button>
-              <button type="button" data-preset="#00f0ff" class="color-preset px-2.5 py-1 rounded-lg text-[11px] font-mono bg-lucky-panel border border-lucky-border hover:border-cyan-400 text-cyan-200 cursor-pointer">Cyan</button>
-              <button type="button" data-preset="#ffe600" class="color-preset px-2.5 py-1 rounded-lg text-[11px] font-mono bg-lucky-panel border border-lucky-border hover:border-yellow-400 text-yellow-200 cursor-pointer">Yellow</button>
-            </div>
-
-            <p class="text-xs text-slate-400 leading-relaxed bg-lucky-panel/70 border border-lucky-border rounded-xl p-3">
-              Performs fast <strong class="text-red-200">pixel-space filtering &amp; blob clustering</strong>—ideal for prototyping Raspberry Pi color-cue tracking.
+          <div id="planContent" class="text-xs text-slate-300 leading-relaxed space-y-2.5">
+            <p class="text-slate-400 italic">
+              Type an issue above and click <strong class="text-red-200">Scan &amp; Generate Lucky Charm Plan</strong>. The top 3 detected objects will be ranked <span class="font-mono text-lucky-red">#1</span>, <span class="font-mono text-lucky-red">#2</span>, <span class="font-mono text-lucky-red">#3</span> and highlighted on the grayscale feed.
             </p>
           </div>
         </div>
@@ -350,7 +320,7 @@
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-lucky-crimson"></span>
-              Detected Targets
+              Priority Targets
             </h2>
             <span id="targetCountBadge" class="px-2 py-0.5 rounded-full bg-lucky-panel border border-lucky-border font-mono text-xs text-red-200">
               0
@@ -397,41 +367,37 @@
     const toggleCameraBtn = document.getElementById('toggleCameraBtn');
     const snapshotBtn = document.getElementById('snapshotBtn');
     const luckyOverlayToggle = document.getElementById('luckyOverlayToggle');
+    const audioChimeToggle = document.getElementById('audioChimeToggle');
 
-    const modeAiBtn = document.getElementById('modeAiBtn');
-    const modeColorBtn = document.getElementById('modeColorBtn');
-    const aiControls = document.getElementById('aiControls');
-    const colorControls = document.getElementById('colorControls');
-
-    const confidenceSlider = document.getElementById('confidenceSlider');
-    const confidenceValue = document.getElementById('confidenceValue');
-
-    const targetColorPicker = document.getElementById('targetColorPicker');
-    const targetColorHex = document.getElementById('targetColorHex');
-    const toleranceSlider = document.getElementById('toleranceSlider');
-    const toleranceValue = document.getElementById('toleranceValue');
-
-    const targetsList = document.getElementById('targetsList');
-    const targetCountBadge = document.getElementById('targetCountBadge');
-
-    const toastBanner = document.getElementById('toastBanner');
-    const toastMessage = document.getElementById('toastMessage');
-
-    // Offscreen canvas for fast color filtering
-    const sampleCanvas = document.createElement('canvas');
-    const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
-
-    // Polka-dot pattern canvas for Lucky Charm spotlight effect (Red & Black)
+    const issueInput = document.getElementById('issueInput');
+    const generatePlanBtn = document.getElementById('generatePlanBtn');
+    const planBtnText = document.getElementById('planBtnText');
+    const planSourceBadge = document.getElementById('planSourceBadge');
+    const planContent = document.getElementById('planContent');
+    // Polka-dot pattern canvas for Lucky Charm silhouette highlight (Bright Red & Black)
     const dotPatternCanvas = document.createElement('canvas');
-    dotPatternCanvas.width = 24;
-    dotPatternCanvas.height = 24;
+    dotPatternCanvas.width = 32;
+    dotPatternCanvas.height = 32;
     const dotCtx = dotPatternCanvas.getContext('2d');
-    dotCtx.fillStyle = 'rgba(10, 4, 6, 0.68)';
-    dotCtx.fillRect(0, 0, 24, 24);
-    dotCtx.fillStyle = 'rgba(255, 26, 26, 0.28)';
+    dotCtx.fillStyle = '#ff0000';
+    dotCtx.fillRect(0, 0, 32, 32);
+    dotCtx.fillStyle = '#0a0a0a';
     dotCtx.beginPath();
-    dotCtx.arc(12, 12, 3.2, 0, Math.PI * 2);
+    dotCtx.arc(8, 8, 4.5, 0, Math.PI * 2);
+    dotCtx.arc(24, 24, 4.5, 0, Math.PI * 2);
     dotCtx.fill();
+
+    // Local keyword-priority fallback matching lucky_charm.py
+    const SCENARIO_PRIORITIES = {
+      locked: ['key', 'card', 'hairpin', 'paperclip', 'scissors', 'knife', 'person', 'cell phone'],
+      spill: ['towel', 'paper towel', 'sponge', 'napkin', 'cup', 'bottle', 'bowl'],
+      dark: ['cell phone', 'lamp', 'flashlight', 'laptop', 'tv'],
+      cut: ['scissors', 'knife', 'fork', 'spoon', 'card'],
+      bored: ['book', 'laptop', 'cell phone', 'remote', 'cup', 'ball', 'keyboard'],
+      thirsty: ['bottle', 'cup', 'wine glass', 'mug', 'bowl', 'sink'],
+      messy: ['backpack', 'handbag', 'suitcase', 'box', 'chair', 'book', 'bottle'],
+      fix: ['scissors', 'knife', 'tape', 'bottle', 'spoon', 'fork', 'book'],
+    };
 
     // Application State
     let stream = null;
@@ -442,42 +408,210 @@
     let isModelLoading = false;
     let isDetecting = false;
     let lastPredictions = [];
+    let trackedTargets = []; // Smoothly interpolated detections
+    let aiPriorityList = []; // Priority order returned by Gemini API
+    let lastChimedTopLabel = null;
     let lastFrameTime = performance.now();
     let fpsSmooth = 0;
     let toastTimer = null;
+    let audioCtx = null;
 
-    // Helper: Show sleek toast notification instead of alert()
-    function showToast(msg, duration = 3000) {
-      toastMessage.textContent = msg;
-      toastBanner.classList.remove('hidden');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toastBanner.classList.add('hidden');
-      }, duration);
+    // Helper: Get active priority list (AI-ranked if available, else local keyword fallback)
+    function getActivePriorityList() {
+      if (aiPriorityList.length > 0) return aiPriorityList;
+      const issueLower = (issueInput.value || '').toLowerCase();
+      for (const [keyword, items] of Object.entries(SCENARIO_PRIORITIES)) {
+        if (issueLower.includes(keyword)) return items;
+      }
+      return ['cell phone', 'scissors', 'bottle', 'cup', 'book', 'laptop', 'backpack', 'chair'];
     }
 
-    // Helper: Convert HEX color to RGB object
-    function hexToRgb(hex) {
-      const clean = hex.replace('#', '');
-      return {
-        r: parseInt(clean.substring(0, 2), 16),
-        g: parseInt(clean.substring(2, 4), 16),
-        b: parseInt(clean.substring(4, 6), 16),
-      };
+    // Helper: Optional Web Audio lock-on chime when #1 priority target changes
+    function playLockChime() {
+      if (!audioChimeToggle.checked) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(990, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.24);
+      } catch (e) {
+        // Ignore audio errors if blocked by browser policy
+      }
     }
 
-    // Helper: Update status indicator pill
-    function setStatus(label, state) {
-      statusText.textContent = label;
-      statusDot.className = 'w-2.5 h-2.5 rounded-full ';
-      if (state === 'live') {
-        statusDot.className += 'bg-lucky-red pulse-ring';
-      } else if (state === 'loading') {
-        statusDot.className += 'bg-amber-400 animate-pulse';
-      } else if (state === 'error') {
-        statusDot.className += 'bg-red-500';
-      } else {
-        statusDot.className += 'bg-slate-500';
+    // Helper: Exponential backoff fetch wrapper for Gemini API
+    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+      for (let i = 0; i < retries; i++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.ok) return res;
+          if (res.status === 429 || res.status >= 500) {
+            await new Promise((r) => setTimeout(r, delay * Math.pow(2, i)));
+            continue;
+          }
+          return res;
+        } catch (err) {
+          if (i === retries - 1) throw err;
+          await new Promise((r) => setTimeout(r, delay * Math.pow(2, i)));
+        }
+      }
+      throw new Error('Max retries reached');
+    }
+
+    // Smoothly interpolate (lerp) bounding boxes over frames so highlights don't jitter
+    function updateTrackedTargets(rawPredictions) {
+      const nextTracked = [];
+      const usedPrev = new Set();
+      const lerp = 0.28;
+
+      for (const pred of rawPredictions) {
+        const [tx, ty, tw, th] = pred.bbox;
+        let matchIdx = -1;
+        let bestDist = Infinity;
+
+        for (let i = 0; i < trackedTargets.length; i++) {
+          if (usedPrev.has(i)) continue;
+          const prev = trackedTargets[i];
+          if (prev.label !== pred.class) continue;
+          const dx = prev.x - tx;
+          const dy = prev.y - ty;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 140 && dist < bestDist) {
+            bestDist = dist;
+            matchIdx = i;
+          }
+        }
+
+        if (matchIdx !== -1) {
+          usedPrev.add(matchIdx);
+          const prev = trackedTargets[matchIdx];
+          nextTracked.push({
+            label: pred.class,
+            score: prev.score * (1 - lerp) + pred.score * lerp,
+            x: prev.x + (tx - prev.x) * lerp,
+            y: prev.y + (ty - prev.y) * lerp,
+            w: prev.w + (tw - prev.w) * lerp,
+            h: prev.h + (th - prev.h) * lerp,
+          });
+        } else {
+          nextTracked.push({
+            label: pred.class,
+            score: pred.score,
+            x: tx,
+            y: ty,
+            w: tw,
+            h: th,
+          });
+        }
+      }
+
+      trackedTargets = nextTracked;
+      return trackedTargets;
+    }
+
+    // Call Gemini API to rank detected objects and build a Lucky Charm action plan
+    async function generateLuckyCharmPlan() {
+      const issue = issueInput.value.trim();
+      if (!issue) {
+        showToast('Type an issue or scenario first!');
+        issueInput.focus();
+        return;
+      }
+
+      const detectedLabels = [...new Set(trackedTargets.map((t) => t.label))];
+      const sceneContext = detectedLabels.length > 0
+        ? detectedLabels.join(', ')
+        : 'no objects clearly visible yet — suggest helpful everyday items';
+
+      planBtnText.textContent = 'Analyzing Scene...';
+      generatePlanBtn.disabled = true;
+      planSourceBadge.textContent = 'AI THINKING';
+
+      const systemPrompt =
+        "You are Ladybug's Lucky Charm vision assistant from Miraculous Ladybug. Given a user's issue/scenario and the objects currently visible in their camera scene, rank the top 3 most useful objects in order of priority (#1, #2, #3) and give a concise, clever, step-by-step action plan using them.";
+      const userPrompt = `Issue / Scenario: "${issue}"\nDetected objects in scene: ${sceneContext}\nReturn JSON with rankedObjects (array of object name strings in priority order, max 3) and steps (array of 3-4 concise action steps).`;
+
+      const apiKey = '';
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      try {
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                rankedObjects: { type: 'ARRAY', items: { type: 'STRING' } },
+                steps: { type: 'ARRAY', items: { type: 'STRING' } },
+              },
+              propertyOrdering: ['rankedObjects', 'steps'],
+            },
+          },
+        };
+
+        const response = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json();
+        const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawJson) throw new Error('Empty AI response');
+
+        const parsed = JSON.parse(rawJson);
+        aiPriorityList = (parsed.rankedObjects || []).map((s) => s.toLowerCase().trim());
+        const steps = parsed.steps || [];
+
+        planSourceBadge.textContent = 'AI PLAN';
+        planContent.innerHTML = `
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            ${aiPriorityList
+              .slice(0, 3)
+              .map(
+                (obj, i) => `
+              <span class="px-2 py-0.5 rounded-md bg-lucky-red/20 border border-lucky-red/50 font-mono text-[11px] font-bold text-red-100 uppercase">
+                #${i + 1} ${obj}
+              </span>`
+              )
+              .join('')}
+          </div>
+          <ol class="list-decimal list-inside space-y-1.5 text-slate-200">
+            ${steps.map((s) => `<li class="leading-snug">${s}</li>`).join('')}
+          </ol>`;
+        showToast('Lucky Charm plan locked in!');
+      } catch (err) {
+        // Fallback to local priority ranking if offline or API unavailable
+        aiPriorityList = [];
+        const fallback = getActivePriorityList().slice(0, 3);
+        planSourceBadge.textContent = 'LOCAL FALLBACK';
+        planContent.innerHTML = `
+          <p class="text-slate-300 mb-2">Offline keyword priority active for <strong class="text-white">"${issue}"</strong>:</p>
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            ${fallback
+              .map(
+                (obj, i) => `
+              <span class="px-2 py-0.5 rounded-md bg-lucky-red/20 border border-lucky-red/50 font-mono text-[11px] font-bold text-red-100 uppercase">
+                #${i + 1} ${obj}
+              </span>`
+              )
+              .join('')}
+          </div>
+          <p class="text-[11px] text-slate-400">Keep objects in frame—the camera will highlight matches automatically in priority order.</p>`;
+        showToast('Using local Lucky Charm priority list.');
+      } finally {
+        planBtnText.textContent = 'Scan & Generate Lucky Charm Plan';
+        generatePlanBtn.disabled = false;
       }
     }
 
@@ -524,70 +658,7 @@
     // Start Webcam Stream
     async function startCamera() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        placeholderTitle.textContent = 'Camera API Unavailable';
-        placeholderDesc.textContent = 'Your browser does not support webcam access here. Open this page via HTTPS (like GitHub Pages) on a modern browser.';
-        setStatus('NO CAMERA', 'error');
-        showToast('Webcam API unavailable in this browser.');
-        return;
-      }
-
-      try {
-        setStatus('REQUESTING', 'loading');
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false,
-        });
-
-        video.srcObject = stream;
-        await video.play();
-
-        canvas.width = video.videoWidth || 640;
-        canvas.height = video.videoHeight || 480;
-        resolutionLabel.textContent = `${canvas.width} × ${canvas.height}`;
-
-        isRunning = true;
-        cameraPlaceholder.classList.add('hidden');
-        scanlineEl.classList.remove('hidden');
-        snapshotBtn.disabled = false;
-        toggleCameraBtn.querySelector('span').textContent = 'Stop Camera';
-        setStatus('SCANNING', 'live');
-
-        if (currentMode === 'ai' && !model) {
-          ensureModelLoaded();
-        }
-
-        lastFrameTime = performance.now();
-        loop();
-      } catch (err) {
-        console.error('Camera access error:', err);
-        setStatus('ACCESS DENIED', 'error');
-        placeholderTitle.textContent = 'Camera Access Needed';
-        placeholderDesc.textContent = 'We could not access your webcam. Check your browser permissions, ensure no other app is using it, and try again.';
-        showToast('Camera permission denied or no camera found.');
-      }
-    }
-
-    // Stop Webcam Stream
-    function stopCamera() {
-      isRunning = false;
-      if (rafId) cancelAnimationFrame(rafId);
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-        stream = null;
-      }
-      video.srcObject = null;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      cameraPlaceholder.classList.remove('hidden');
-      scanlineEl.classList.add('hidden');
-      snapshotBtn.disabled = true;
-      toggleCameraBtn.querySelector('span').textContent = 'Start Camera';
-      fpsCounter.textContent = '0.0';
-      setStatus('STANDBY', 'idle');
-      updateTargetsUI([]);
-    }
-
-    // Update the right-hand Detected Targets list
+    // Update the right-hand Priority Targets list
     function updateTargetsUI(items) {
       targetCountBadge.textContent = items.length;
       if (items.length === 0) {
@@ -601,9 +672,15 @@
         .slice(0, 12)
         .map(
           (item) => `
-          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-lucky-panel border border-lucky-border/80">
+          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-lucky-panel border ${
+            item.rank === 1 ? 'border-lucky-red shadow-md shadow-red-600/20' : 'border-lucky-border/80'
+          }">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background:${item.color || '#ff1a1a'}; box-shadow: 0 0 8px ${item.color || '#ff1a1a'};"></span>
+              ${
+                item.rank
+                  ? `<span class="px-1.5 py-0.5 rounded bg-lucky-red text-white font-mono text-[10px] font-bold shrink-0">#${item.rank}</span>`
+                  : `<span class="w-2 h-2 rounded-full shrink-0" style="background:${item.color || '#ff1a1a'}; box-shadow: 0 0 8px ${item.color || '#ff1a1a'};"></span>`
+              }
               <span class="font-medium text-slate-100 truncate capitalize">${item.label}</span>
             </div>
             <span class="font-mono text-xs font-bold text-lucky-red shrink-0">${item.score}</span>
@@ -612,7 +689,64 @@
         .join('');
     }
 
-    // Draw Miraculous-inspired glowing bounding box
+    // Draw organic rounded polka-dot silhouette mask with glowing red aura (Miraculous Lucky Charm style)
+    function drawPolkaDotSilhouette(x, y, w, h, label, order) {
+      ctx.save();
+
+      // Priority intensity: #1 brightest, #2 medium, #3 subtler
+      const alpha = order === 1 ? 0.94 : order === 2 ? 0.72 : 0.5;
+      const glowBlur = order === 1 ? 34 : order === 2 ? 20 : 12;
+      const radius = Math.min(w, h) * 0.28;
+
+      // Soft glowing red outer aura
+      ctx.save();
+      ctx.shadowColor = '#ff0000';
+      ctx.shadowBlur = glowBlur;
+      ctx.fillStyle = order === 1 ? 'rgba(255, 0, 0, 0.45)' : 'rgba(255, 0, 0, 0.22)';
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.fill();
+      ctx.restore();
+
+      // Clip to organic rounded silhouette and fill with red & black polka-dot pattern
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.clip();
+
+      const pattern = ctx.createPattern(dotPatternCanvas, 'repeat');
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pattern || '#ff0000';
+      ctx.fillRect(x, y, w, h);
+
+      // Subtle glossy highlight rim
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.restore();
+
+      // Crisp priority tag (#1 OBJECT, #2 OBJECT, #3 OBJECT)
+      const tag = `#${order} ${label.toUpperCase()}`;
+      ctx.font = 'bold 13px "JetBrains Mono", monospace';
+      const textW = ctx.measureText(tag).width;
+      const pillH = 24;
+      const pillY = y > pillH + 6 ? y - pillH - 6 : y + 6;
+
+      ctx.shadowColor = 'rgba(255, 0, 0, 0.8)';
+      ctx.shadowBlur = order === 1 ? 12 : 6;
+      ctx.fillStyle = '#ff0000';
+      ctx.beginPath();
+      ctx.roundRect(x, pillY, textW + 16, pillH, 6);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(tag, x + 8, pillY + 16);
+
+      ctx.restore();
+    }
+
+    // Draw Miraculous-inspired glowing HUD reticle bounding box
     function drawTargetBox(x, y, w, h, label, scoreText, accent = '#ff1a1a') {
       ctx.save();
 
@@ -661,16 +795,16 @@
     }
 
     // Apply Lucky Charm Polka-Dot Spotlight (dims background, leaves target boxes bright)
+    // Apply Lucky Charm Polka-Dot Spotlight (handled directly via grayscale + silhouette in loop)
     function applySpotlightOverlay(boxes) {
-      if (!luckyOverlayToggle.checked) return;
+      if (!luckyOverlayToggle.checked || boxes.length === 0) return;
       ctx.save();
-      const pattern = ctx.createPattern(dotPatternCanvas, 'repeat');
-      ctx.fillStyle = pattern || 'rgba(12, 4, 18, 0.55)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
       ctx.beginPath();
       ctx.rect(0, 0, canvas.width, canvas.height);
-      // Cut out each detected target box so it stays bright
       for (const b of boxes) {
-        ctx.rect(b.x, b.y, b.w, b.h);
+        const radius = Math.min(b.w, b.h) * 0.28;
+        ctx.roundRect(b.x, b.y, b.w, b.h, radius);
       }
       ctx.fill('evenodd');
       ctx.restore();
@@ -743,43 +877,15 @@
             if (!visited.has(oKey) && Math.abs(other.gx - cur.gx) <= 1 && Math.abs(other.gy - cur.gy) <= 1) {
               visited.add(oKey);
               queue.push(other);
-            }
-          }
-        }
-
-        if (totalHits >= 20) {
-          const rx = (minX * gridSize * canvas.width) / scaleW;
-          const ry = (minY * gridSize * canvas.height) / scaleH;
-          const rw = ((maxX - minX + 1) * gridSize * canvas.width) / scaleW;
-          const rh = ((maxY - minY + 1) * gridSize * canvas.height) / scaleH;
-          clusters.push({
-            x: rx,
-            y: ry,
-            w: rw,
-            h: rh,
-            hits: totalHits,
-          });
-        }
+      // Draw live webcam frame (dramatic dark grayscale when Polka-Dot Vision is ON)
+      ctx.save();
+      if (luckyOverlayToggle.checked) {
+        ctx.filter = 'grayscale(100%) contrast(1.18) brightness(0.68)';
+      } else {
+        ctx.filter = 'none';
       }
-
-      return clusters.sort((a, b) => b.hits - a.hits).slice(0, 6);
-    }
-
-    // Main Real-Time Rendering Loop
-    function loop() {
-      if (!isRunning) return;
-
-      const now = performance.now();
-      const dt = now - lastFrameTime;
-      lastFrameTime = now;
-      if (dt > 0) {
-        const instFps = 1000 / dt;
-        fpsSmooth = fpsSmooth ? fpsSmooth * 0.85 + instFps * 0.15 : instFps;
-        fpsCounter.textContent = fpsSmooth.toFixed(1);
-      }
-
-      // Draw live webcam frame
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
 
       if (currentMode === 'ai') {
         const threshold = Number(confidenceSlider.value) / 100;
@@ -799,33 +905,68 @@
         }
 
         const filtered = lastPredictions.filter((p) => p.score >= threshold);
-        const boxes = filtered.map((p) => ({
-          x: p.bbox[0],
-          y: p.bbox[1],
-          w: p.bbox[2],
-          h: p.bbox[3],
-        }));
+        const smoothed = updateTrackedTargets(filtered);
 
-        applySpotlightOverlay(boxes);
+        // Rank detected objects against active scenario priority list
+        const priorityList = getActivePriorityList();
+        const ranked = smoothed
+          .map((t) => {
+            const pIdx = priorityList.indexOf(t.label.toLowerCase());
+            return { ...t, priorityRank: pIdx !== -1 ? pIdx : 999 };
+          })
+          .sort((a, b) => a.priorityRank - b.priorityRank || b.score - a.score);
 
-        const uiItems = filtered.map((p) => {
-          const [x, y, w, h] = p.bbox;
-          const pct = `${Math.round(p.score * 100)}%`;
-          drawTargetBox(x, y, w, h, p.class, pct, '#ff1a1a');
-          return { label: p.class, score: pct, color: '#ff1a1a' };
+        // Optional Web Audio lock-on chime when the #1 priority target changes
+        if (ranked.length > 0) {
+          if (ranked[0].label !== lastChimedTopLabel) {
+            lastChimedTopLabel = ranked[0].label;
+            playLockChime();
+          }
+        } else {
+          lastChimedTopLabel = null;
+        }
+
+        const topThree = ranked.slice(0, 3);
+        if (luckyOverlayToggle.checked) {
+          applySpotlightOverlay(topThree);
+        }
+
+        const uiItems = ranked.map((t, idx) => {
+          const order = idx + 1;
+          const pct = `${Math.round(t.score * 100)}%`;
+          if (order <= 3) {
+            if (luckyOverlayToggle.checked) {
+              drawPolkaDotSilhouette(t.x, t.y, t.w, t.h, t.label, order);
+            } else {
+              drawTargetBox(t.x, t.y, t.w, t.h, `#${order} ${t.label}`, pct, '#ff1a1a');
+            }
+          }
+          return {
+            label: t.label,
+            score: pct,
+            color: '#ff1a1a',
+            rank: order <= 3 ? order : null,
+          };
         });
 
         updateTargetsUI(uiItems);
       } else {
         const clusters = detectColorTargets();
-        applySpotlightOverlay(clusters);
+        if (luckyOverlayToggle.checked) {
+          applySpotlightOverlay(clusters);
+        }
         const hex = targetColorPicker.value.toUpperCase();
 
         const uiItems = clusters.map((c, idx) => {
-          const tag = `CUE #${idx + 1}`;
+          const order = idx + 1;
+          const tag = `CUE #${order}`;
           const sizeTag = `${Math.min(99, Math.round(c.hits / 2))}%`;
-          drawTargetBox(c.x, c.y, c.w, c.h, tag, sizeTag, targetColorPicker.value);
-          return { label: `${tag} (${hex})`, score: sizeTag, color: targetColorPicker.value };
+          if (luckyOverlayToggle.checked && order <= 3) {
+            drawPolkaDotSilhouette(c.x, c.y, c.w, c.h, `CUE`, order);
+          } else {
+            drawTargetBox(c.x, c.y, c.w, c.h, tag, sizeTag, targetColorPicker.value);
+          }
+          return { label: `${tag} (${hex})`, score: sizeTag, color: targetColorPicker.value, rank: order <= 3 ? order : null };
         });
 
         updateTargetsUI(uiItems);
@@ -841,26 +982,19 @@
       else startCamera();
     });
 
-    modeAiBtn.addEventListener('click', () => setMode('ai'));
-    modeColorBtn.addEventListener('click', () => setMode('color'));
-
-    confidenceSlider.addEventListener('input', (e) => {
-      confidenceValue.textContent = `${e.target.value}%`;
+    generatePlanBtn.addEventListener('click', generateLuckyCharmPlan);
+    issueInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') generateLuckyCharmPlan();
+    });
+    issueInput.addEventListener('input', () => {
+      aiPriorityList = [];
     });
 
-    targetColorPicker.addEventListener('input', (e) => {
-      targetColorHex.textContent = e.target.value.toUpperCase();
-    });
-
-    toleranceSlider.addEventListener('input', (e) => {
-      toleranceValue.textContent = e.target.value;
-    });
-
-    document.querySelectorAll('.color-preset').forEach((btn) => {
+    document.querySelectorAll('.issue-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const color = btn.dataset.preset;
-        targetColorPicker.value = color;
-        targetColorHex.textContent = color.toUpperCase();
+        issueInput.value = btn.dataset.issue;
+        aiPriorityList = [];
+        if (isRunning) generateLuckyCharmPlan();
       });
     });
 
